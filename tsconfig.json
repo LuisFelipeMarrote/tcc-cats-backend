@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",                 // Utiliza as funcionalidades mais recentes do ES
+    "module": "ESNext",               // Usa a sintaxe de módulos mais atual
+    "moduleResolution": "node",         // Resolução de módulos de acordo com o Node.js
+    "strict": true,                     // Habilita todas as verificações estritas de tipo
+    "esModuleInterop": true,            // Facilita a importação de módulos CommonJS (como o `require`)
+    "skipLibCheck": true,               // Ignora a checagem de tipos das dependências (melhora o desempenho)
+    "forceConsistentCasingInFileNames": true, // Garante que os nomes de arquivos sejam consistentes
+    "noImplicitAny": true,              // Não permite o tipo 'any' implícito
+    "noUnusedLocals": true,             // Emite erro para variáveis não usadas
+    "noUnusedParameters": true,         // Emite erro para parâmetros não usados
+    "outDir": "dist",                 // Define onde os arquivos compilados serão gerados
+    "rootDir": "./src",                 // Onde os arquivos de origem estão localizados
+    "resolveJsonModule": true,          // Permite importar arquivos JSON como módulos
+    "skipDefaultLibCheck": true,        // Ignora a checagem de tipos da lib padrão
+    "allowJs": false,                   // Desabilita o uso de JavaScript no projeto
+    "allowSyntheticDefaultImports": true, // Allows synthetic default imports for modules that don’t have a default export
+    "useDefineForClassFields": true,    // Usa a sintaxe mais nova para campos de classe (class fields)
+    "lib": ["ES2022"],                  // Usa as bibliotecas mais recentes do ECMA
+    "incremental": true,                // Habilita a compilação incremental para melhorar a performance
+    "isolatedModules": true             // Garante que os arquivos sejam módulos independentes
+  },
+  "include": ["src/**/*"],              // Inclui todos os arquivos TypeScript no diretório src
+  "exclude": ["node_modules"]           // Exclui o diretório node_modules da compilação
+}
