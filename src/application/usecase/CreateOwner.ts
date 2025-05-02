@@ -1,9 +1,9 @@
-import Owner from "../../domain/entities/Owner";
+import { OwnerCadastro } from "../../domain/entities/Owner";
 import OwnerRepoInterface from "../../domain/repositories_interface/OwnerRepoInterface";
 
 export default class CreateOwner{
     constructor(readonly ownerRepoInterface: OwnerRepoInterface){}
-    execute(owner: Owner){
-        this.ownerRepoInterface.create(owner);
+    async execute(ownerCadastro: OwnerCadastro): Promise<string> {
+        return await this.ownerRepoInterface.create(ownerCadastro);
     }
 }

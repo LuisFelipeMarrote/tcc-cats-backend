@@ -1,8 +1,8 @@
-import Owner from "../entities/Owner";
+import Owner, { OwnerCadastro } from "../entities/Owner";
 
 export default interface OwnerRepoInterface{
-    create(owner: Owner): void;
-    delete(id: string): void;
-    findByEmail(email: string): void; // void por enquanto, tenho que ver oq retornar
-    getById(id: string): void; // void por enquanto, tenho que ver oq retornar
+    create(owner: OwnerCadastro): Promise<string>;
+    delete(id: string): Promise<void>;
+    findByEmail(email: string): Promise<Owner>; // void por enquanto, tenho que ver oq retornar
+    findById(id: string): Promise<Owner>; // void por enquanto, tenho que ver oq retornar
 }

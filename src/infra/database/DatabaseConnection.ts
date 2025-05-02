@@ -5,20 +5,15 @@ export default class DatabaseConnection implements Connection{
     connection: mongoose.Mongoose | null = null;
 
     constructor(){
-        this.connect();
-        
     }
 
     async connect(){
-        this.connection = await mongoose.connect("mongodb://localhost:27017/"); 
+        this.connection = await mongoose.connect("mongodb://admin:adminpassword@localhost:27017/"); 
     }
 
-    getConnection() : mongoose.Mongoose | null {
-        if (this.connection)
-            return this.connection;
-        console.log("tentando me reconectar")
-        this.connect();
-        return null;
+    getConnection() : mongoose.Mongoose {
+        if (!this.connection) throw new Error("Couldn't connect to the database.")
+        return this.connection;
     }
 
     close(){

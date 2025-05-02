@@ -1,16 +1,9 @@
 import mongoose from "mongoose";
-import Owner from "../../domain/entities/Owner";
+import Owner, { CreateOwnerByIOwner, IOwner, OwnerCadastro } from "../../domain/entities/Owner";
 import OwnerRepoInterface from "../../domain/repositories_interface/OwnerRepoInterface";
 
-interface IOwner {
-    id_address: string,
-    name: string,
-    email: string, // colocar um tipo especifico
-    password: string, // colocar um tipo especifico
-};
-
 const OwnerSchema = new mongoose.Schema<IOwner>({
-    id_address: { type: String, required: true },
+    address: { type: Object, required: true },
     name: { type: String, required: true },
     email: { type: String, required: true },
     password: { type: String, required: true },
@@ -24,20 +17,28 @@ export default class OwnerRepo implements OwnerRepoInterface{
         this.model = connection.model('Owner', OwnerSchema);
     }
 
-    create(owner: Owner): void{
-        console.log("owner:",owner.getEmail());
+    async create(owner: OwnerCadastro): Promise<string>{
+        console.log("owner:", owner);
+        const data = await this.model.findOne({email: owner.email});
+        if( data ) throw new Error("User already exists in the database.")
+        const result = await this.model.insertOne(owner.getIOwner());
+        if (!result) throw new Error("Couldn't create a user.")
+        return result.id;
     };
 
-    delete(id: string): void{
-        console.log("id:",id);
+    async delete(id: string): Promise<void>{
+        await this.model.findByIdAndDelete({_id: id});
     };
     
-    findByEmail(email: string): void{
-        console.log("email:",email);
-        // const owner = this.model.findOne({email: email}) // nao sei se é o melhor metodo, mas foi isso 
+    async findByEmail(email: string): Promise<Owner>{
+        const data = await this.model.findOne({email: email}) // nao sei se é o melhor metodo, mas foi isso 
+        if (!data) throw new Error("Can't find document");
+        return CreateOwnerByIOwner(data, data._id.toString());
     };
     
-    getById(id: string): void{
-        console.log("id:",id);
+    async findById(id: string): Promise<Owner>{
+        const data = await this.model.findById({_id: id}) // nao sei se é o melhor metodo, mas foi isso 
+        if (!data) throw new Error("Can't find document");
+        return CreateOwnerByIOwner(data, data._id.toString());
     };
 }
