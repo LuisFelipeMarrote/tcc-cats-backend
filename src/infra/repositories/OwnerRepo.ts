@@ -30,8 +30,8 @@ export default class OwnerRepo implements OwnerRepoInterface{
         await this.model.findByIdAndDelete({_id: id});
     };
     
-    async findByEmail(email: string): Promise<Owner>{
-        const data = await this.model.findOne({email: email}) // nao sei se é o melhor metodo, mas foi isso 
+    async findByEmailandPassword(email: string, password: string): Promise<Owner>{
+        const data = await this.model.findOne({email: email, password: password}) // nao sei se é o melhor metodo, mas foi isso 
         if (!data) throw new Error("Can't find document");
         return CreateOwnerByIOwner(data, data._id.toString());
     };

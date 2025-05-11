@@ -29,9 +29,13 @@ describe('API Endpoints', () => {
         expect(response.status).toBe(200);
     });
         
-    it('GET /owner - should return status 200', async () => {
+    it('POST /login - should return status 200', async () => {
         const response = await request(app)
-            .get('/owner/luis@gmail.com');
+            .post('/login')
+            .send({
+                "email": "luis@gmail.com", 
+                "password": "432"
+            });
 
         const owner: Owner = new Owner(
             id,
@@ -44,7 +48,6 @@ describe('API Endpoints', () => {
             "luis", 
             "432"
         )
-        console.log("response.body: ", response.body);
         expect(response.body).toMatchObject(owner);
         expect(response.status).toBe(200);
     });
