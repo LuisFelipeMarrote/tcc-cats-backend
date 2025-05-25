@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Owner, { CreateOwnerByIOwner, IOwner, OwnerCadastro } from "../../domain/entities/Owner";
+import Owner, { CreateOwnerByIOwner, IOwner, OwnerCreateDTO } from "../../domain/entities/Owner";
 import OwnerRepoInterface from "../../domain/repositories_interface/OwnerRepoInterface";
 
 const OwnerSchema = new mongoose.Schema<IOwner>({
@@ -17,11 +17,10 @@ export default class OwnerRepo implements OwnerRepoInterface{
         this.model = connection.model('Owner', OwnerSchema);
     }
 
-    async create(owner: OwnerCadastro): Promise<string>{
-        console.log("owner:", owner);
-        const data = await this.model.findOne({email: owner.email});
+    async create(ownerCreateDTO: OwnerCreateDTO): Promise<string>{
+        const data = await this.model.findOne({email: ownerCreateDTO.email});
         if( data ) throw new Error("User already exists in the database.")
-        const result = await this.model.insertOne(owner.getIOwner());
+        const result = await this.model.insertOne(ownerCreateDTO);
         if (!result) throw new Error("Couldn't create a user.")
         return result.id;
     };
