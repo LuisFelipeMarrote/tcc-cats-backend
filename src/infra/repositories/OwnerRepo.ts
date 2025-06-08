@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import Owner, { CreateOwnerByIOwner, IOwner, OwnerCreateDTO } from "../../domain/entities/Owner";
-import OwnerRepoInterface from "../../domain/repositories_interface/OwnerRepoInterface";
+import OwnerRepoInterface from "../repositories_interface/OwnerRepoInterface";
 
 const OwnerSchema = new mongoose.Schema<IOwner>({
     address: { type: Object, required: true },

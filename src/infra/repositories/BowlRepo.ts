@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Bowl, { CreateBowlByIBowl, IBowl, RegisterBowl } from "../../domain/entities/Bowl";
-import BowlRepoInterface from "../../domain/repositories_interface/BowlRepoInterface";
+import BowlRepoInterface from "../repositories_interface/BowlRepoInterface";
+
 
 const BowlSchema = new mongoose.Schema<IBowl>({
     typeOfFood: { type: String, required: true },

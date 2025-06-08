@@ -7,7 +7,8 @@ export interface ICat {
     photo?: string | undefined,
 };
 
-export interface CatCreateDTO extends ICat {}
+export type CatCreateDTO = Pick<ICat, "name" | "age" | "id_bowl" | "id_owner">;
+export type CatUpdateDTO = Pick<ICat, "name" | "age" | "id_bowl" | "id_owner">;
 
 export function CreateCatByICat(iCat: ICat, id: string): Cat{
     return new Cat(id, iCat.name, iCat.age, iCat.id_bowl, iCat.id_owner, iCat?.photo);
@@ -59,5 +60,16 @@ export default class Cat implements ICat {
     
     get photo() {
         return this._photo;
+    }
+
+    toObject(){
+        return {
+            id: this.id,
+            name: this.name,
+            age: this.age,
+            id_bowl: this.id_bowl,
+            id_owner: this.id_owner,
+            photo: this.photo,
+        };
     }
 }

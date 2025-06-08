@@ -1,6 +1,6 @@
-
 import { OwnerCreateDTO } from "../../domain/entities/Owner";
-import OwnerRepoInterface from "../../domain/repositories_interface/OwnerRepoInterface";
+import OwnerRepoInterface from "../../infra/repositories_interface/OwnerRepoInterface";
+
 
 export default class CreateOwner{
     constructor(readonly ownerRepoInterface: OwnerRepoInterface){}

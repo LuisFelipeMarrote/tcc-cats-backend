@@ -1,5 +1,5 @@
 import Cat from "../../domain/entities/Cat";
-import CatRepoInterface from "../../domain/repositories_interface/CatRepoInterface";
+import CatRepoInterface from "../../infra/repositories_interface/CatRepoInterface";
 
 export default class GetCatById{
     constructor(readonly catRepoInterface: CatRepoInterface){}

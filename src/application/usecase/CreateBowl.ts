@@ -1,5 +1,5 @@
 import { RegisterBowl } from "../../domain/entities/Bowl";
-import BowlRepoInterface from "../../domain/repositories_interface/BowlRepoInterface";
+import BowlRepoInterface from "../../infra/repositories_interface/BowlRepoInterface";
 
 export default class CreateBowl{
     constructor(readonly bowlRepoInterface: BowlRepoInterface){}

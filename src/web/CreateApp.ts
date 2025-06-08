@@ -15,17 +15,20 @@ import CreateOwner from "../application/usecase/CreateOwner";
 import Login from "../application/usecase/Login";
 import BowlRepo from "../infra/repositories/BowlRepo";
 import Bowl, { RegisterBowl } from "../domain/entities/Bowl";
-import BowlRepoInterface from "../domain/repositories_interface/BowlRepoInterface";
+import BowlRepoInterface from "../infra/repositories_interface/BowlRepoInterface";
 import CreateBowl from "../application/usecase/CreateBowl";
 import GetAllBowls from "../application/usecase/GetAllBowls";
-import Cat, { CatCreateDTO } from "../domain/entities/Cat";
+import Cat, { CatCreateDTO, CatUpdateDTO } from "../domain/entities/Cat";
 import CatRepo from "../infra/repositories/CatRepo";
-import CatRepoInterface from "../domain/repositories_interface/CatRepoInterface";
+import CatRepoInterface from "../infra/repositories_interface/CatRepoInterface";
 import CreateCat from "../application/usecase/CreateCat";
 import GetAllCats from "../application/usecase/GetAllCats";
 import AddCatPhoto from "../application/usecase/AddCatPhoto";
 import GetCatById from "../application/usecase/GetCatById";
-import e from "express";
+import UpdateCat from "../application/usecase/UpdateCat";
+import DeleteCat from "../application/usecase/DeleteCat";
+import UpdateCatPhoto from "../application/usecase/UpdateCatPhoto";
+import ImageRepoInterface from "../infra/repositories_interface/ImageRepoInterface";
 
 const JWT_SECRET : string= process.env.JWT_SECRET!;
 
@@ -56,18 +59,20 @@ export default function CreateApp(connection: Connection ) {
         preflightContinue: false,
         optionsSuccessStatus: 204
     };
+
     app.use(cors(corsOptions));
+    
     const upload = multer({ dest: 'image/' });
+    const compare = multer({dest: 'compare/'})
     
 
     // preciso do id do microcomputador, a imagem no form-data, horario
-    app.post('/image', authenticateToken, (req: any, res: any) => {
+    app.post('/image', compare.single("image"), authenticateToken, async (req: any, res: any) => {
         try {
-            console.log(`file: ${req.file}`)
-            if(!req.file) throw new Error("No image uploaded");
             const imagePath = req.file.path;
-            
-            const python = spawn('/home/luisf/siamese-env/bin/python', ['/home/luisf/vc/recognition.py', imagePath]);
+            if(!req.file) throw new Error("No image uploaded");
+            console.log("req.file.path:", req.file.path);
+            const python = spawn('/home/luisf/siamese-env/bin/python', ['/home/luisf/vc/recognition.py', imagePath, 'image/2b31072cba2a625b0cbc40d54ca1065f']);
 
             let output = '';
 
@@ -193,28 +198,71 @@ export default function CreateApp(connection: Connection ) {
 
     app.get('/cat', authenticateToken, async (req: any, res: any) => {    
         try {
+            if(!req.user.id) throw new Error("Login first!");
+            const owner_id = req.user.id;            
             const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
             const getAllBowls = new GetAllCats(catRepo);
-            const cats: Cat[] = await getAllBowls.execute(req.user.id);
-            res.status(200).send(cats);
+            const cats: Cat[] | null = await getAllBowls.execute(owner_id);
+            if(cats == null) return res.status(200).send({})
+            const data = cats.map((cat: Cat) => {
+                return cat.toObject();
+            })
+            res.status(200).send(data);
         } catch (error) {
             console.error("Error in post /bowl:", error);
             res.status(204).send("erro");
         }
     });
 
+    app.put('/cat', authenticateToken, async (req: any, res: any) => {    
+        try {
+            if(!req.body) throw new Error("No data sent");
+            const data = req.body;
+            const cat: CatUpdateDTO = {
+                name: data.name, 
+                age: data.age, 
+                id_bowl: data.id_bowl,
+                id_owner: req.user.id,
+            };
+            
+            const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
+            const updateCat = new UpdateCat(catRepo);
+            const newCat: Cat = await updateCat.execute(cat, data.id);
+            res.status(200).send(newCat.toObject());
+        } catch (error) {
+            console.error("Error in put /cat:", error);
+            res.status(204).send("erro");
+        }
+    });
+
+    app.delete('/cat/:id', authenticateToken, async (req: any, res: any) => {    
+        try {
+            if(!req.params.id) throw new Error("No data sent");
+            const id = req.params.id;
+            const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
+            const deleteCat = new DeleteCat(catRepo);
+            await deleteCat.execute(id);
+            res.status(200).send();
+        } catch (error) {
+            console.error("Error in delete /cat:", error);
+            res.status(204).send("erro");
+        }
+    });
+
+    // CAT'S PHOTO
+
     app.post('/cat/photo', upload.single("image"), async (req: any, res: any) => {
         try {
             if(!req.file) throw new Error("No image uploaded");
             const imagePath = req.file.path;
             const data = req.body;
-            const cat_id = data._id;
-            const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
-            const addCatPhoto = new AddCatPhoto(catRepo);
+            const cat_id = data.id;
+            const catImageRepo: ImageRepoInterface = new CatRepo(connection.getConnection());
+            const addCatPhoto = new AddCatPhoto(catImageRepo);
             await addCatPhoto.execute(cat_id, imagePath);
             res.status(200).send();
         } catch (error) {
-            console.error("Error in /cat/photo:", error);
+            console.error("Error in post /cat/photo:", error);
             res.status(400).send("erro");
         }
     });
@@ -225,7 +273,6 @@ export default function CreateApp(connection: Connection ) {
             const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
             const getCatById = new GetCatById(catRepo);
             const cat: Cat = await getCatById.execute(cat_id);
-            console.log(`${JSON.stringify(cat)}`)
             if(!cat.photo) throw new Error("No image uploaded");
             const filePath = path.join("/home/luisf/tcc-cats/tcc-cats-backend/", cat.photo);
             const readStream = fs.createReadStream(filePath);
@@ -235,8 +282,39 @@ export default function CreateApp(connection: Connection ) {
             });
             readStream.pipe(res);
         } catch (error) {
-            console.error("Error in /cat/photo/:id:", error); //treat the error better here
+            console.error("Error in get /cat/photo/:id:", error); //treat the error better here
             res.status(204).send("erro");
+        }
+    });
+
+    app.get('/cat/photos', authenticateToken, async (req: any, res: any) => {
+        try {
+            // const cat_id = req.params.id;
+            // const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
+            // const getCatById = new GetCatById(catRepo);
+            // const cat: Cat = await getCatById.execute(cat_id);
+            // if(!cat.photo) throw new Error("No image uploaded");
+
+        } catch (error) {
+            console.error("Error in get /cat/photos:", error); //treat the error better here
+            res.status(204).send("erro");
+        }
+    });
+
+    app.put('/cat/photo', upload.single("image"), async (req: any, res: any) => {
+        try {
+            if(!req.file) throw new Error("No image uploaded.");
+            const imagePath = req.file.path;
+            const data = req.body;
+            const cat_id = data.id;
+            const catPhotoRepo: ImageRepoInterface = new CatRepo(connection.getConnection());
+            const addCatPhoto = new UpdateCatPhoto(catPhotoRepo);
+            const photo: string | null = await addCatPhoto.execute(cat_id, imagePath);
+            if(!photo) throw new Error("Couldn't save the image.");
+            res.status(200).send(photo); // ta retornando o path para a imagem.
+        } catch (error) {
+            console.error("Error in put /cat/photo:", error);
+            res.status(400).send("erro");
         }
     });
 

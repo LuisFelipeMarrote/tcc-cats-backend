@@ -1,5 +1,5 @@
 import Owner from "../../domain/entities/Owner";
-import OwnerRepoInterface from "../../domain/repositories_interface/OwnerRepoInterface";
+import OwnerRepoInterface from "../../infra/repositories_interface/OwnerRepoInterface";
 
 export default class Login{
     constructor(readonly ownerRepoInterface: OwnerRepoInterface){}

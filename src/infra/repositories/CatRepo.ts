@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
-import Cat, { CreateCatByICat, ICat, CatCreateDTO } from "../../domain/entities/Cat";
-import CatRepoInterface from "../../domain/repositories_interface/CatRepoInterface";
+import Cat, { CreateCatByICat, ICat, CatCreateDTO, CatUpdateDTO } from "../../domain/entities/Cat";
+import CatRepoInterface from "../repositories_interface/CatRepoInterface";
+import ImageRepoInterface from "../repositories_interface/ImageRepoInterface";
+
 
 const CatSchema = new mongoose.Schema<ICat>({
     name: { type: String, required: true },
@@ -10,7 +12,7 @@ const CatSchema = new mongoose.Schema<ICat>({
     photo: { type: String, required: false },
 });
 
-export default class CatRepo implements CatRepoInterface{
+export default class CatRepo implements CatRepoInterface, ImageRepoInterface{
 
     model: mongoose.Model<ICat>;
 
@@ -18,27 +20,56 @@ export default class CatRepo implements CatRepoInterface{
         this.model = connection.model('Cat', CatSchema);
     }
 
+    async getAllPhotosById(id: string): Promise<(string | null)[]> {
+        const documents = await this.model.find({id_owner: id});
+        const photos: (string | null)[] = documents.map((document) => {
+            return document.photo || null;
+        })
+        console.log("photos: ", photos);
+        return photos;
+    }
+
     async addPhoto(id: string, photoURL: string): Promise<void> {
         await this.model.updateOne({_id: id}, {$set: {photo: photoURL}});
     }
 
-    async getAll(id_owner: string): Promise<Cat[]> {
-        return await this.model.find({id_owner: id_owner});
+    async updatePhoto(id: string, photoURL: string): Promise<string | null> {
+        const document = await this.model.findByIdAndUpdate({_id: id}, {$set: {photo: photoURL}}, {new: true}); 
+        if (!document) throw new Error("Couldn't update the cat document.");
+        return document.photo || null;
+    }
+
+    async getAll(id_owner: string): Promise<Cat[] | null> {
+        const documents = await this.model.find({id_owner: id_owner});
+        if (!documents) return null;
+        const cats: Cat[] = documents.map((document) => {
+            return CreateCatByICat(document, document._id.toString())
+        })
+        return cats;
     }
 
     async create(catCreateDTO: CatCreateDTO): Promise<string>{
         const result = await this.model.insertOne(catCreateDTO);
-        if (!result) throw new Error("Couldn't create a bowl.")
+        if (!result) throw new Error("Couldn't create the cat document.")
         return result.id;
     };
 
+    // add a condition to only allow updates if the id_owner is equal to the one stored. 
+    // add another if the bowl exists.
+    async update(catUpdateDTO: CatUpdateDTO, id: string): Promise<Cat>{
+        const document = await this.model.findByIdAndUpdate({_id: id}, {$set: catUpdateDTO}, { new: true });
+        if (!document) throw new Error("Couldn't update the cat document.");
+        return CreateCatByICat(document, document._id.toString());
+    };
+
     async delete(id: string): Promise<void>{
-        await this.model.findByIdAndDelete({_id: id});
+        const document = await this.model.findByIdAndDelete({_id: id});
+        if(!document) throw new Error("Couldn't delete the cat document.");
     };
     
     async findById(id: string): Promise<Cat>{
         const data = await this.model.findById({_id: id}) // nao sei se é o melhor metodo, mas foi isso 
-        if (!data) throw new Error("Can't find document");
+        if (!data) throw new Error("Couldn't find the cat document.");
         return CreateCatByICat(data, data._id.toString());
     };
 }

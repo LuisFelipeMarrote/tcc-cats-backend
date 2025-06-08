@@ -1,4 +1,4 @@
-import Owner, { OwnerCreateDTO } from "../entities/Owner";
+import Owner, { OwnerCreateDTO } from "../../domain/entities/Owner";
 
 export default interface OwnerRepoInterface{
     create(ownerCreateDTO: OwnerCreateDTO): Promise<string>;

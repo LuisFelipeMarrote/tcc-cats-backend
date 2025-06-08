@@ -1,4 +1,5 @@
-import Bowl, { RegisterBowl } from "../entities/Bowl";
+import Bowl, { RegisterBowl } from "../../domain/entities/Bowl";
+
 
 export default interface BowlRepoInterface{
     create(bowl: RegisterBowl): Promise<string>;

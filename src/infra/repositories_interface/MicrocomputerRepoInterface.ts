@@ -1,4 +1,4 @@
-import Microcomputer from "../entities/Microcomputer";
+import Microcomputer from "../../domain/entities/Microcomputer";
 
 export default interface MicrocomputerRepoInterface{
     create(microcomputer: Microcomputer): void;
