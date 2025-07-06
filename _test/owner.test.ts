@@ -22,8 +22,8 @@ describe('API Endpoints', () => {
                         "numero": 246, 
                         "complemento": "perto"}, 
                     "name": "luis", 
-                    "email": "luis@gmail.com", 
-                    "password": "432"
+                    "email": "teste@gmail.com", 
+                    "password": "4321"
                 });
         id = response.body;
         expect(response.status).toBe(200);
@@ -33,8 +33,8 @@ describe('API Endpoints', () => {
         const response = await request(app)
             .post('/login')
             .send({
-                "email": "luis@gmail.com", 
-                "password": "432"
+                "email": "teste@gmail.com", 
+                "password": "4321"
             });
 
         const owner: Owner = new Owner(
@@ -44,9 +44,9 @@ describe('API Endpoints', () => {
                 numero: 246, 
                 complemento: "perto"
             },
-            "luis@gmail.com", 
+            "teste@gmail.com", 
             "luis", 
-            "432"
+            "4321"
         )
         expect(response.body).toMatchObject(owner);
         expect(response.status).toBe(200);

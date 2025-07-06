@@ -1,15 +1,14 @@
 require('dotenv').config();
 import multer from "multer";
-import { spawn } from "child_process";
 import path from "path";
 import cors from "cors";
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
 import express from "express";
 import fs from 'fs';
+
 import Owner, { OwnerCreateDTO } from "../domain/entities/Owner";
 import OwnerRepo from "../infra/repositories/OwnerRepo"
-import { Image } from "../types/Image";
 import Connection from "../infra/database/Connection";
 import CreateOwner from "../application/usecase/CreateOwner";
 import Login from "../application/usecase/Login";
@@ -29,6 +28,14 @@ import UpdateCat from "../application/usecase/UpdateCat";
 import DeleteCat from "../application/usecase/DeleteCat";
 import UpdateCatPhoto from "../application/usecase/UpdateCatPhoto";
 import ImageRepoInterface from "../infra/repositories_interface/ImageRepoInterface";
+import AuthenticationRepo from "../infra/repositories/AuthenticationRepo";
+import CreateRule, { RuleCreateDTO } from "../application/usecase/Rules/CreateRule";
+import RuleRepo from "../infra/repositories/RuleRepo";
+import RuleRepoInterface from "../infra/repositories_interface/RuleRepoInterface";
+import GetRule, { RuleGetDTO } from "../application/usecase/Rules/GetRule";
+import UpdateRule, { RuleUpdateDTO } from "../application/usecase/Rules/UpdateRule";
+import S3Storage from "../infra/repositories/S3Storage";
+import OpenContainer from "../application/usecase/OpenContainer";
 
 const JWT_SECRET : string= process.env.JWT_SECRET!;
 
@@ -51,8 +58,9 @@ export default function CreateApp(connection: Connection ) {
     const app = express();
     app.use(cookieParser());
     app.use(express.json());
+
     const corsOptions = {
-        origin: 'https://localhost:5173', 
+        origin: ['https://localhost:5173', 'https://127.0.0.1:5173'], 
         credentials: true,
         methods: ['GET', 'POST', 'PUT', 'DELETE'],
         allowedHeaders: ['Content-Type', 'Authorization'],
@@ -61,44 +69,27 @@ export default function CreateApp(connection: Connection ) {
     };
 
     app.use(cors(corsOptions));
-    
+
+    // persist the files in disk 
     const upload = multer({ dest: 'image/' });
-    const compare = multer({dest: 'compare/'})
-    
+    // only save image in memory
+    const storage = multer.memoryStorage();
+    const compare =  multer({ storage: storage });
 
-    // preciso do id do microcomputador, a imagem no form-data, horario
-    app.post('/image', compare.single("image"), authenticateToken, async (req: any, res: any) => {
+    app.post('/image', authenticateToken, compare.single("image"), async (req: any, res: any) => {
         try {
-            const imagePath = req.file.path;
             if(!req.file) throw new Error("No image uploaded");
-            console.log("req.file.path:", req.file.path);
-            const python = spawn('/home/luisf/siamese-env/bin/python', ['/home/luisf/vc/recognition.py', imagePath, 'image/2b31072cba2a625b0cbc40d54ca1065f']);
-
-            let output = '';
-
-            python.stdout.on('data', (data) => {
-                output += data.toString();
-            });
-
-            python.stderr.on('data', (data) => {
-                console.error('Python error:', data.toString());
-            });
-
-            python.on('close', (code) => {
-                if (code === 0) {
-                res.json({ result: output.trim() });
-                } else {
-                res.status(500).json({ error: 'Python script failed.' });
-                }
-            });
-
+            const openContainer = new OpenContainer(new S3Storage(), new CatRepo(connection.getConnection()), new AuthenticationRepo());
+            const fileBuffer = await openContainer.execute(req.file, req.user.id);
+            res.set('Content-Type', 'image/jpeg');
+            res.status(200).send(fileBuffer);
         } catch (error) {
             console.error("Error in /image:", error);
             res.status(400).send("erro");
         }
     });
 
-    app.post('/owner', authenticateToken, async (req: any, res: any) => {
+    app.post('/owner', async (req: any, res: any) => {
         try {
             if(!req.body) throw new Error("No data sent");
             const data = req.body;
@@ -135,7 +126,7 @@ export default function CreateApp(connection: Connection ) {
               maxAge: 3600000, // 1 hour
               secure: true,
             });
-
+            // pq diabos eu to madando o owner todo?
             res.status(200).send(owner);
         } catch (error) {
             console.error("Error in post /login:", error);
@@ -159,7 +150,7 @@ export default function CreateApp(connection: Connection ) {
             res.status(200).send(id);
         } catch (error) {
             console.error("Error in post /bowl:", error);
-            res.status(204).send("erro");
+            res.status(400).send("erro");
         }
     });
 
@@ -171,7 +162,7 @@ export default function CreateApp(connection: Connection ) {
             res.status(200).send(bowls);
         } catch (error) {
             console.error("Error in post /bowl:", error);
-            res.status(204).send("erro");
+            res.status(400).send("erro");
         }
     });
 
@@ -192,13 +183,12 @@ export default function CreateApp(connection: Connection ) {
             res.status(200).send(id);
         } catch (error) {
             console.error("Error in post /cat:", error);
-            res.status(204).send("erro");
+            res.status(400).send("erro");
         }
     });
 
     app.get('/cat', authenticateToken, async (req: any, res: any) => {    
         try {
-            if(!req.user.id) throw new Error("Login first!");
             const owner_id = req.user.id;            
             const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
             const getAllBowls = new GetAllCats(catRepo);
@@ -210,7 +200,7 @@ export default function CreateApp(connection: Connection ) {
             res.status(200).send(data);
         } catch (error) {
             console.error("Error in post /bowl:", error);
-            res.status(204).send("erro");
+            res.status(400).send("erro");
         }
     });
 
@@ -231,7 +221,7 @@ export default function CreateApp(connection: Connection ) {
             res.status(200).send(newCat.toObject());
         } catch (error) {
             console.error("Error in put /cat:", error);
-            res.status(204).send("erro");
+            res.status(400).send("erro");
         }
     });
 
@@ -245,13 +235,13 @@ export default function CreateApp(connection: Connection ) {
             res.status(200).send();
         } catch (error) {
             console.error("Error in delete /cat:", error);
-            res.status(204).send("erro");
+            res.status(400).send("erro");
         }
     });
 
     // CAT'S PHOTO
 
-    app.post('/cat/photo', upload.single("image"), async (req: any, res: any) => {
+    app.post('/cat/photo', authenticateToken, upload.single("image"), async (req: any, res: any) => {
         try {
             if(!req.file) throw new Error("No image uploaded");
             const imagePath = req.file.path;
@@ -283,25 +273,11 @@ export default function CreateApp(connection: Connection ) {
             readStream.pipe(res);
         } catch (error) {
             console.error("Error in get /cat/photo/:id:", error); //treat the error better here
-            res.status(204).send("erro");
+            res.status(400).send("erro");
         }
     });
 
-    app.get('/cat/photos', authenticateToken, async (req: any, res: any) => {
-        try {
-            // const cat_id = req.params.id;
-            // const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
-            // const getCatById = new GetCatById(catRepo);
-            // const cat: Cat = await getCatById.execute(cat_id);
-            // if(!cat.photo) throw new Error("No image uploaded");
-
-        } catch (error) {
-            console.error("Error in get /cat/photos:", error); //treat the error better here
-            res.status(204).send("erro");
-        }
-    });
-
-    app.put('/cat/photo', upload.single("image"), async (req: any, res: any) => {
+    app.put('/cat/photo', authenticateToken, upload.single("image"), async (req: any, res: any) => {
         try {
             if(!req.file) throw new Error("No image uploaded.");
             const imagePath = req.file.path;
@@ -318,6 +294,67 @@ export default function CreateApp(connection: Connection ) {
         }
     });
 
+    // RULES
+
+    app.post('/rule', authenticateToken, async (req: any, res: any) => {    
+        try {
+            if(!req.body) throw new Error("No data sent");
+            const data = req.body;
+            const newRule: RuleCreateDTO = {
+                window: data.window, 
+                maxWindowsPerDay: data.maxWindowsPerDay, 
+                id_cat: data.id_cat,
+                id_bowl: data.id_bowl,
+            };
+
+            const ruleRepo: RuleRepoInterface = new RuleRepo(connection.getConnection());
+            const createRule = new CreateRule(ruleRepo);
+            const id = await createRule.execute(newRule);
+            res.status(200).send(id);
+        } catch (error) {
+            console.error("Error in post /rule:", error);
+            res.status(400).send(error);
+        }
+    });
+
+    app.get('/rule', authenticateToken, async (req: any, res: any) => {
+        try {
+            const data = req.body; 
+            const ruleGetDTO: RuleGetDTO = {
+                id_cat: data.id_cat,
+                id_bowl: data.id_bowl,
+            };      
+            const ruleRepo: RuleRepoInterface = new RuleRepo(connection.getConnection());
+            const getRule = new GetRule(ruleRepo);
+            const rule = await getRule.execute(ruleGetDTO);
+            res.status(200).send(rule);
+        } catch (error) {
+            console.error("Error in get /rule:", error);
+            res.status(400).send(error);            
+        }
+    })
+
+    app.put('/rule', authenticateToken, async (req: any, res: any) => {    
+        try {
+            if(!req.body) throw new Error("No data sent");
+            const data = req.body;
+            const ruleUpdate: RuleUpdateDTO = {
+                id: data.id ,
+                window: data.window ,
+                maxWindowsPerDay: data.maxWindowsPerDay ,
+                id_cat: data.id_cat ,
+                id_bowl: data.id_bowl ,
+            };
+            
+            const ruleRepo: RuleRepoInterface = new RuleRepo(connection.getConnection());
+            const updateRule = new UpdateRule(ruleRepo);
+            const ruleUpdated: any = await updateRule.execute(ruleUpdate);
+            res.status(200).send(ruleUpdated);
+        } catch (error) {
+            console.error("Error in put /rule:", error);
+            res.status(400).send(error);
+        }
+    });
+    
     return app 
 }
-

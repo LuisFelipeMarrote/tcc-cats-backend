@@ -20,12 +20,11 @@ export default class CatRepo implements CatRepoInterface, ImageRepoInterface{
         this.model = connection.model('Cat', CatSchema);
     }
 
-    async getAllPhotosById(id: string): Promise<(string | null)[]> {
+    async getAllPhotosByOwnerId(id: string): Promise<(string | null)[]> {
         const documents = await this.model.find({id_owner: id});
         const photos: (string | null)[] = documents.map((document) => {
             return document.photo || null;
         })
-        console.log("photos: ", photos);
         return photos;
     }
 
