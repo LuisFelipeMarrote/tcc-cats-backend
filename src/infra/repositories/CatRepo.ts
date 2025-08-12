@@ -10,6 +10,7 @@ const CatSchema = new mongoose.Schema<ICat>({
     id_bowl: { type: String, required: true },
     id_owner: { type: String, required: true },
     photo: { type: String, required: false },
+    lastRegister: {type: Date, required: false},
 });
 
 export default class CatRepo implements CatRepoInterface, ImageRepoInterface{
@@ -20,12 +21,13 @@ export default class CatRepo implements CatRepoInterface, ImageRepoInterface{
         this.model = connection.model('Cat', CatSchema);
     }
 
-    async getAllPhotosByOwnerId(id: string): Promise<(string | null)[]> {
-        const documents = await this.model.find({id_owner: id});
-        const photos: (string | null)[] = documents.map((document) => {
-            return document.photo || null;
+    async getAllPhotosByOwnerId(owner_id: string): Promise<Map<string | null, string>> {
+        const documents: any[] = await this.model.find({id_owner: owner_id});
+        const photosMap = new Map<string | null, string>();
+        documents.forEach((document) => {
+            photosMap.set(document.photo || null, document._id);
         })
-        return photos;
+        return photosMap;
     }
 
     async addPhoto(id: string, photoURL: string): Promise<void> {
@@ -60,6 +62,12 @@ export default class CatRepo implements CatRepoInterface, ImageRepoInterface{
         if (!document) throw new Error("Couldn't update the cat document.");
         return CreateCatByICat(document, document._id.toString());
     };
+
+    async updateAttempt(id_cat: string): Promise<void> {
+        const document = await this.model.findByIdAndUpdate({_id: id_cat}, {$set: {lastRegister: new Date()}}, { new: true });
+        if (!document) throw new Error("Couldn't update the cat document.");
+        return;
+    }
 
     async delete(id: string): Promise<void>{
         const document = await this.model.findByIdAndDelete({_id: id});

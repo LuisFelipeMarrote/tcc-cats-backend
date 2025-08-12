@@ -1,23 +1,24 @@
 import AuthenticationRepoInterface from "../../infra/repositories_interface/AuthenticationRepoInterface";
 
 /**
- * Checks if a target (photo uri) matches one of the samples (photos uri). 
+ * Checks if a target (photo) matches one of the samples (photos). 
  * If there is a match then it return's the position in the samples array,
  * else return's null.
  */
 export default class Authentication {
     constructor(readonly authenticationRepoInterface: AuthenticationRepoInterface){}
     
-    async execute(target: Buffer, samples: Buffer[]): Promise<number | null>{
+    async execute(target: Buffer, samples: Buffer[]): Promise<Buffer | null>{
         const finalBuffer = this.#createFinalBuffer(target,samples);
         const results: (string | number)[] = await this.authenticationRepoInterface.run(finalBuffer);
         const indexOfMinValue = this.#findIndexOfMinValue(results);
         const comparisonNumber = 0.242;
         const valueAtIndex = results[indexOfMinValue];
+        console.log("indexOfMinValue:", indexOfMinValue);
         if (typeof valueAtIndex === 'number') {
           // 2. Comparamos o valor com nosso número de referência
           if (valueAtIndex < comparisonNumber) {
-            return indexOfMinValue;
+            return samples[indexOfMinValue];
           } else {
             return null;
           }

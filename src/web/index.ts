@@ -7,8 +7,8 @@ import fs from "fs";
 import https from "https";
 
 const sslOptions = {
-    key: fs.readFileSync(path.resolve('./certs/localhost+2-key.pem')),
-    cert: fs.readFileSync(path.resolve('./certs/localhost+2.pem')),
+    key: fs.readFileSync(path.resolve('./certs/server.local+2-key.pem')),
+    cert: fs.readFileSync(path.resolve('./certs/server.local+2.pem')),
 };
 
 (async () => {

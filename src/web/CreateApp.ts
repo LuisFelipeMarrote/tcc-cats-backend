@@ -28,7 +28,7 @@ import UpdateCat from "../application/usecase/UpdateCat";
 import DeleteCat from "../application/usecase/DeleteCat";
 import UpdateCatPhoto from "../application/usecase/UpdateCatPhoto";
 import ImageRepoInterface from "../infra/repositories_interface/ImageRepoInterface";
-import AuthenticationRepo from "../infra/repositories/AuthenticationRepo";
+import IdentificationModel from "../infra/repositories/IdentificationModel";
 import CreateRule, { RuleCreateDTO } from "../application/usecase/Rules/CreateRule";
 import RuleRepo from "../infra/repositories/RuleRepo";
 import RuleRepoInterface from "../infra/repositories_interface/RuleRepoInterface";
@@ -76,11 +76,17 @@ export default function CreateApp(connection: Connection ) {
     const storage = multer.memoryStorage();
     const compare =  multer({ storage: storage });
 
-    app.post('/image', authenticateToken, compare.single("image"), async (req: any, res: any) => {
+
+    app.get('/test', async (req: any, res: any) => {
+        res.status(200).send("oi, rasp :)");
+    });
+
+    app.post('/image', compare.single("image"), async (req: any, res: any) => {
         try {
+            console.log("teste");
             if(!req.file) throw new Error("No image uploaded");
-            const openContainer = new OpenContainer(new S3Storage(), new CatRepo(connection.getConnection()), new AuthenticationRepo());
-            const fileBuffer = await openContainer.execute(req.file, req.user.id);
+            const openContainer = new OpenContainer(new S3Storage(), new CatRepo(connection.getConnection()), new IdentificationModel(), new CatRepo(connection.getConnection()));
+            const fileBuffer = await openContainer.execute(req.file, '6815372c2636ca797dab385a');
             res.set('Content-Type', 'image/jpeg');
             res.status(200).send(fileBuffer);
         } catch (error) {
