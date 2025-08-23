@@ -2,42 +2,52 @@ import { spawn } from "child_process";
 import AuthenticationInterface from "../repositories_interface/AuthenticationRepoInterface";
 
 export default class IdentificationModel implements AuthenticationInterface {
-    async run(buffer: Buffer<ArrayBuffer>): Promise< (string | number)[]> {
-      return new Promise((resolve, reject) => {
-        const python = spawn('/home/luisf/siamese-env/bin/python', ['/home/luisf/vc/recognition.py']);
+	async run(buffer: Buffer<ArrayBuffer>): Promise<(string | number)[]> {
+		return new Promise((resolve, reject) => {
+			const python = spawn("/home/luisf/siamese-env/bin/python", [
+				"/home/luisf/vc/recognition.py",
+			]);
 
-        let output = '';
-        let error = '';
+			let output = "";
+			let error = "";
 
-        python.stdout.on('data', (data) => {
-          output += data.toString();
-        });
-    
-        python.stderr.on('data', (data) => {
-          error += data.toString();
-        });
-    
-        python.on('close', (code: number) => {
-            if (code === 0) {
-                try {
-                    const result = JSON.parse(output);
-                    resolve(result);
-                } catch (parseError: any) {
-                    reject(new Error(`Script succeeded but JSON parse failed: ${parseError.message}`));
-                }
-            } else {
-                reject(new Error(`Python script failed with exit code ${code}. Error: ${error || output}`));
-            }
-        });
+			python.stdout.on("data", (data) => {
+				output += data.toString();
+			});
 
-        // Handle process error (e.g., executable not found)
-        python.on('error', (err: Error) => {
-            reject(new Error(`Failed to start Python process: ${err.message}`));
-        });
+			python.stderr.on("data", (data) => {
+				error += data.toString();
+			});
 
-        // 4. Write data to the child process's stdin
-        python.stdin.write(buffer);
-        python.stdin.end(); // Important: signal end of input
-      });
-    }
+			python.on("close", (code: number) => {
+				if (code === 0) {
+					try {
+						const result = JSON.parse(output);
+						resolve(result);
+					} catch (parseError: any) {
+						reject(
+							new Error(
+								`Script succeeded but JSON parse failed: ${parseError.message}`,
+							),
+						);
+					}
+				} else {
+					reject(
+						new Error(
+							`Python script failed with exit code ${code}. Error: ${error || output}`,
+						),
+					);
+				}
+			});
+
+			// Handle process error (e.g., executable not found)
+			python.on("error", (err: Error) => {
+				reject(new Error(`Failed to start Python process: ${err.message}`));
+			});
+
+			// 4. Write data to the child process's stdin
+			python.stdin.write(buffer);
+			python.stdin.end(); // Important: signal end of input
+		});
+	}
 }
