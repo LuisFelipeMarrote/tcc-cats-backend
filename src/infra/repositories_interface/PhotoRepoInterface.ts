@@ -1,3 +1,4 @@
 export default interface PhotoRepoInterface {
-    save(file: any): Promise<void>; 
+	save(file: any): Promise<string>;
+	get(name: string): Promise<string>;
 }

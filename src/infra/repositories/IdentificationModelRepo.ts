@@ -23,7 +23,6 @@ export default class IdentificationModelRepo implements AuthenticationInterface 
 			const listener = (data: Buffer) => {
 				output += data.toString();
 				if (output.includes("\n")) {
-					// simplistic: assumes output ends with newline
 					this.child.stdout.off("data", listener);
 					resolve(JSON.parse(output.trim()));
 				}

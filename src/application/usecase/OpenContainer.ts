@@ -1,11 +1,9 @@
-import CatRepo from "../../infra/repositories/CatRepo";
 import AuthenticationRepoInterface from "../../infra/repositories_interface/AuthenticationRepoInterface";
-import CatRepoInterface from "../../infra/repositories_interface/CatRepoInterface";
+import GatoRepoInterface from "../../infra/repositories_interface/GatoRepoInterface";
 import ImageRepoInterface from "../../infra/repositories_interface/ImageRepoInterface";
 import PhotoRepoInterface from "../../infra/repositories_interface/PhotoRepoInterface";
 import Authentication from "./Authentication";
 import GetAllPetPhotos from "./GetAllCatPhotos";
-import RegisterAttempt from "./RegisterAttempt";
 
 /**
  * log
@@ -18,7 +16,7 @@ export default class OpenContainer {
 		readonly photoRepo: PhotoRepoInterface,
 		readonly imageRepo: ImageRepoInterface,
 		readonly authenticantion: AuthenticationRepoInterface,
-		readonly catRepo: CatRepoInterface,
+		readonly gatoRepo: GatoRepoInterface,
 	) {}
 
 	async execute(file: any, owner_id: string): Promise<Buffer> {
@@ -29,10 +27,10 @@ export default class OpenContainer {
 		const photoArray: Buffer[] = Array.from(mapPhotosIds.keys());
 		const buffer = await auth.execute(file.buffer, photoArray);
 		if (!buffer) throw new Error("No matches!");
-		const registerAttempt = new RegisterAttempt(this.catRepo);
+		// const registerAttempt = new RegisterAttempt(this.gatoRepo);
 		const cat_id: string | undefined = mapPhotosIds.get(buffer);
 		if (!cat_id) throw new Error("No matches!");
-		await registerAttempt.execute(cat_id);
+		// await registerAttempt.execute(cat_id);
 		// authorization
 		return buffer;
 	}

@@ -1,52 +1,57 @@
 import Window from "../../types/Window";
 
-export interface IRule {
-    window: Window,
-    maxWindowsPerDay: number,
-    id_cat: string,
-    id_bowl: string,
-}
+export default class Rule {
+	private id: string | undefined;
+	private id_owner: string;
+	private name: string;
+	private window: Window;
+	// private maxWindowsPerDay: number;
 
-export default class Rule implements IRule{
-    private _window: Window;
-    private _maxWindowsPerDay: number;
-    private _id_cat: string;
-    private _id_bowl: string;
+	constructor(
+		timeHours: number,
+		// maxWindowsPerDay: number,
+		name: string,
+		id_owner: string,
+		id?: string,
+	) {
+		this.window = new Window(timeHours);
+		// this.maxWindowsPerDay = maxWindowsPerDay;
+		this.name = name;
+		this.id_owner = id_owner;
+		this.id = id;
+	}
 
-    constructor(
-        timeHours: number,
-        maxWindowsPerDay: number,
-        id_cat: string,
-        id_bowl: string) {
-        this._window = new Window(timeHours);
-        this._maxWindowsPerDay = maxWindowsPerDay;
-        this._id_cat = id_cat;
-        this._id_bowl = id_bowl;
-    }
+	isAllowed(lastTime: Date, nowTime: Date) {
+		if (this.window.getValue() * 3600000 + lastTime.getTime() < nowTime.getTime()) return true;
+		return false;
+	}
 
-    changeTimeWindow(timeHours: number) { 
-        this._window = new Window(timeHours);
-    }
+	changeTimeWindow(timeHours: number) {
+		this.window = new Window(timeHours);
+	}
 
-    changeMaxWindowsPerDay(times: number) {
-        if(times < 0) throw new Error("Number of times must be bigger than zero");
-        this._maxWindowsPerDay = times;
-    }
+	// changeMaxWindowsPerDay(times: number) {
+	// 	if (times < 0) throw new Error("Number of times must be bigger than zero");
+	// 	this.maxWindowsPerDay = times;
+	// }
 
-    get id_bowl() { 
-        return this._id_bowl;
-    }
+	getWindow(): Window {
+		return this.window;
+	}
 
-    get id_cat() {
-        return this._id_cat;
-    }
+	// getMaxWindowsPerDay(): number {
+	// 	return this.maxWindowsPerDay;
+	// }
 
-    get maxWindowsPerDay(){
-        return this._maxWindowsPerDay;
-    }
+	getName() {
+		return this.name;
+	}
 
-    get window(){
-        return this._window;
-    }
-    
+	getIdOwner(): string {
+		return this.id_owner;
+	}
+
+	getId(): string | undefined {
+		return this.id;
+	}
 }

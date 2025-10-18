@@ -15,27 +15,35 @@ import Login from "../application/usecase/Login";
 import BowlRepo from "../infra/repositories/BowlRepo";
 import Bowl, { RegisterBowl } from "../domain/entities/Bowl";
 import BowlRepoInterface from "../infra/repositories_interface/BowlRepoInterface";
-import CreateBowl from "../application/usecase/CreateBowl";
-import GetAllBowls from "../application/usecase/GetAllBowls";
-import Cat, { CatCreateDTO, CatUpdateDTO } from "../domain/entities/Cat";
-import CatRepo from "../infra/repositories/CatRepo";
-import CatRepoInterface from "../infra/repositories_interface/CatRepoInterface";
-import CreateCat from "../application/usecase/CreateCat";
-import GetAllCats from "../application/usecase/GetAllCats";
-import AddCatPhoto from "../application/usecase/AddCatPhoto";
-import GetCatById from "../application/usecase/GetCatById";
-import UpdateCat from "../application/usecase/UpdateCat";
-import DeleteCat from "../application/usecase/DeleteCat";
-import UpdateCatPhoto from "../application/usecase/UpdateCatPhoto";
-import ImageRepoInterface from "../infra/repositories_interface/ImageRepoInterface";
+import CreateBowl from "../application/usecase/Bowl/CreateBowl";
+import GetAllBowls from "../application/usecase/Bowl/GetAllBowls";
 import IdentificationModelRepo from "../infra/repositories/IdentificationModelRepo";
 import CreateRule, { RuleCreateDTO } from "../application/usecase/Rules/CreateRule";
 import RuleRepo from "../infra/repositories/RuleRepo";
 import RuleRepoInterface from "../infra/repositories_interface/RuleRepoInterface";
-import GetRule, { RuleGetDTO } from "../application/usecase/Rules/GetRule";
 import UpdateRule, { RuleUpdateDTO } from "../application/usecase/Rules/UpdateRule";
 import S3Storage from "../infra/repositories/S3Storage";
-import OpenContainer from "../application/usecase/OpenContainer";
+import GatoRepoInterface from "../infra/repositories_interface/GatoRepoInterface";
+import GatoRepo from "../infra/repositories/GatoRepo";
+import CreateGato from "../application/usecase/Gato/CreateGato";
+import GetAllGatos from "../application/usecase/Gato/GetAllGatos";
+import UpdateGato from "../application/usecase/Gato/UpdateGato";
+import DeleteGato from "../application/usecase/Gato/DeleteGato";
+import GetRulesByOwnerId from "../application/usecase/Rules/GetRulesByOwnerId";
+import CreateAuthAccess from "../application/usecase/AuthorizationAccess/CreateAuthAccess";
+import AuthAccessRepo from "../infra/repositories/AuthAccessRepo";
+import AuthAccessRepoInterface from "../infra/repositories_interface/AuthAccessRepoInterface";
+import CreatePhotoResource from "../application/usecase/PhotoResource/CreatePhotoResource";
+import PhotoResourceRepo from "../infra/repositories/PhotoResourceRepo";
+import PhotoResourceRepoInterface from "../infra/repositories_interface/PhotoResourceRepoInterface";
+import Activate from "../application/usecase/Activate";
+import GetAuthAccessByIdOwner from "../application/usecase/AuthorizationAccess/GetAuthAccessByIdOwner";
+import DeleteAuthAccess from "../application/usecase/AuthorizationAccess/DeleteAuthAccess";
+import GetPhotoResource from "../application/usecase/PhotoResource/GetPhotoResource";
+import Photo from "../domain/entities/Photo";
+import PhotoLogRepo from "../infra/repositories/PhotoLogRepo";
+import PhotoLogRepoInterface from "../infra/repositories_interface/PhotoLogRepoInterface";
+import GetPhotoLogsByDate from "../application/usecase/PhotoLog/GetPhotoLogsByDate";
 
 const JWT_SECRET: string = process.env.JWT_SECRET!;
 
@@ -76,26 +84,17 @@ export default function CreateApp(connection: Connection) {
 	const storage = multer.memoryStorage();
 	const compare = multer({ storage: storage });
 
+	const ruleRepo: RuleRepoInterface = new RuleRepo(connection.getConnection());
+	const gatoRepo: GatoRepoInterface = new GatoRepo(connection.getConnection());
+	const bowlRepo: BowlRepoInterface = new BowlRepo(connection.getConnection());
+	const accessRepo: AuthAccessRepoInterface = new AuthAccessRepo(connection.getConnection());
+	const photoResourceRepo: PhotoResourceRepoInterface = new PhotoResourceRepo(
+		connection.getConnection(),
+	);
+	const photoLogRepo: PhotoLogRepoInterface = new PhotoLogRepo(connection.getConnection());
+
 	app.get("/test", async (req: any, res: any) => {
 		res.status(200).send("oi, rasp :)");
-	});
-
-	app.post("/image", compare.single("image"), async (req: any, res: any) => {
-		try {
-			if (!req.file) throw new Error("No image uploaded");
-			const openContainer = new OpenContainer(
-				new S3Storage(),
-				new CatRepo(connection.getConnection()),
-				new IdentificationModelRepo(),
-				new CatRepo(connection.getConnection()),
-			);
-			const fileBuffer = await openContainer.execute(req.file, "6815372c2636ca797dab385a");
-			res.set("Content-Type", "image/jpeg");
-			res.status(200).send(fileBuffer);
-		} catch (error) {
-			console.error("Error in /image:", error);
-			res.status(400).send("erro");
-		}
 	});
 
 	app.post("/owner", async (req: any, res: any) => {
@@ -153,7 +152,7 @@ export default function CreateApp(connection: Connection) {
 				data.location,
 				req.user.id,
 			);
-			const bowlRepo: BowlRepoInterface = new BowlRepo(connection.getConnection());
+
 			const createBowl = new CreateBowl(bowlRepo);
 			const id = await createBowl.execute(newBowl);
 			res.status(200).send(id);
@@ -165,7 +164,6 @@ export default function CreateApp(connection: Connection) {
 
 	app.get("/bowl", authenticateToken, async (req: any, res: any) => {
 		try {
-			const bowlRepo: BowlRepoInterface = new BowlRepo(connection.getConnection());
 			const getAllBowls = new GetAllBowls(bowlRepo);
 			const bowls: Bowl[] = await getAllBowls.execute(req.user.id);
 			res.status(200).send(bowls);
@@ -175,20 +173,22 @@ export default function CreateApp(connection: Connection) {
 		}
 	});
 
-	app.post("/cat", authenticateToken, async (req: any, res: any) => {
+	// GATO
+
+	app.post("/gato", authenticateToken, async (req: any, res: any) => {
 		try {
 			if (!req.body) throw new Error("No data sent");
 			const data = req.body;
 
-			const newCat: CatCreateDTO = {
+			const newGato: any = {
 				name: data.name,
 				age: data.age,
-				id_bowl: data.id_bowl,
 				id_owner: req.user.id,
 			};
-			const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
-			const createCat = new CreateCat(catRepo);
-			const id = await createCat.execute(newCat);
+
+			const createGato = new CreateGato(gatoRepo);
+			const id = await createGato.execute(newGato);
+
 			res.status(200).send(id);
 		} catch (error) {
 			console.error("Error in post /cat:", error);
@@ -196,114 +196,51 @@ export default function CreateApp(connection: Connection) {
 		}
 	});
 
-	app.get("/cat", authenticateToken, async (req: any, res: any) => {
+	app.get("/gato", authenticateToken, async (req: any, res: any) => {
 		try {
 			const owner_id = req.user.id;
-			const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
-			const getAllBowls = new GetAllCats(catRepo);
-			const cats: Cat[] | null = await getAllBowls.execute(owner_id);
-			if (cats == null) return res.status(200).send({});
-			const data = cats.map((cat: Cat) => {
-				return cat.toObject();
-			});
+
+			const getAllGatos = new GetAllGatos(gatoRepo);
+			const data: any[] | null = await getAllGatos.execute(owner_id);
 			res.status(200).send(data);
 		} catch (error) {
-			console.error("Error in post /bowl:", error);
+			console.error("Error in get /gato:", error);
 			res.status(400).send("erro");
 		}
 	});
 
-	app.put("/cat", authenticateToken, async (req: any, res: any) => {
+	app.put("/gato", authenticateToken, async (req: any, res: any) => {
 		try {
 			if (!req.body) throw new Error("No data sent");
+
 			const data = req.body;
-			const cat: CatUpdateDTO = {
+			const gato = {
+				id: data.id,
 				name: data.name,
 				age: data.age,
-				id_bowl: data.id_bowl,
 				id_owner: req.user.id,
 			};
 
-			const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
-			const updateCat = new UpdateCat(catRepo);
-			const newCat: Cat = await updateCat.execute(cat, data.id);
-			res.status(200).send(newCat.toObject());
+			const updateGato = new UpdateGato(gatoRepo);
+			const newCat: any = await updateGato.execute(gato);
+			res.status(200).send(newCat);
 		} catch (error) {
 			console.error("Error in put /cat:", error);
 			res.status(400).send("erro");
 		}
 	});
 
-	app.delete("/cat/:id", authenticateToken, async (req: any, res: any) => {
+	app.delete("/gato/:id", authenticateToken, async (req: any, res: any) => {
 		try {
 			if (!req.params.id) throw new Error("No data sent");
 			const id = req.params.id;
-			const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
-			const deleteCat = new DeleteCat(catRepo);
-			await deleteCat.execute(id);
+
+			const deleteGato = new DeleteGato(gatoRepo);
+			await deleteGato.execute(id);
+
 			res.status(200).send();
 		} catch (error) {
 			console.error("Error in delete /cat:", error);
-			res.status(400).send("erro");
-		}
-	});
-
-	// CAT'S PHOTO
-
-	app.post(
-		"/cat/photo",
-		authenticateToken,
-		upload.single("image"),
-		async (req: any, res: any) => {
-			try {
-				if (!req.file) throw new Error("No image uploaded");
-				const imagePath = req.file.path;
-				const data = req.body;
-				const cat_id = data.id;
-				const catImageRepo: ImageRepoInterface = new CatRepo(connection.getConnection());
-				const addCatPhoto = new AddCatPhoto(catImageRepo);
-				await addCatPhoto.execute(cat_id, imagePath);
-				res.status(200).send();
-			} catch (error) {
-				console.error("Error in post /cat/photo:", error);
-				res.status(400).send("erro");
-			}
-		},
-	);
-
-	app.get("/cat/photo/:id", authenticateToken, async (req: any, res: any) => {
-		try {
-			const cat_id = req.params.id;
-			const catRepo: CatRepoInterface = new CatRepo(connection.getConnection());
-			const getCatById = new GetCatById(catRepo);
-			const cat: Cat = await getCatById.execute(cat_id);
-			if (!cat.photo) throw new Error("No image uploaded");
-			const filePath = path.join("/home/luisf/tcc-cats/tcc-cats-backend/", cat.photo);
-			const readStream = fs.createReadStream(filePath);
-			readStream.on("error", (err) => {
-				console.error("Stream error:", err);
-				res.status(404).send("File not found");
-			});
-			readStream.pipe(res);
-		} catch (error) {
-			console.error("Error in get /cat/photo/:id:", error); //treat the error better here
-			res.status(400).send("erro");
-		}
-	});
-
-	app.put("/cat/photo", authenticateToken, upload.single("image"), async (req: any, res: any) => {
-		try {
-			if (!req.file) throw new Error("No image uploaded.");
-			const imagePath = req.file.path;
-			const data = req.body;
-			const cat_id = data.id;
-			const catPhotoRepo: ImageRepoInterface = new CatRepo(connection.getConnection());
-			const addCatPhoto = new UpdateCatPhoto(catPhotoRepo);
-			const photo: string | null = await addCatPhoto.execute(cat_id, imagePath);
-			if (!photo) throw new Error("Couldn't save the image.");
-			res.status(200).send(photo); // ta retornando o path para a imagem.
-		} catch (error) {
-			console.error("Error in put /cat/photo:", error);
 			res.status(400).send("erro");
 		}
 	});
@@ -316,12 +253,11 @@ export default function CreateApp(connection: Connection) {
 			const data = req.body;
 			const newRule: RuleCreateDTO = {
 				window: data.window,
-				maxWindowsPerDay: data.maxWindowsPerDay,
-				id_cat: data.id_cat,
-				id_bowl: data.id_bowl,
+				// maxWindowsPerDay: data.maxWindowsPerDay,
+				name: data.name,
+				id_owner: req.user.id,
 			};
 
-			const ruleRepo: RuleRepoInterface = new RuleRepo(connection.getConnection());
 			const createRule = new CreateRule(ruleRepo);
 			const id = await createRule.execute(newRule);
 			res.status(200).send(id);
@@ -331,16 +267,11 @@ export default function CreateApp(connection: Connection) {
 		}
 	});
 
-	app.get("/rule", authenticateToken, async (req: any, res: any) => {
+	app.get("/rules", authenticateToken, async (req: any, res: any) => {
 		try {
-			const data = req.body;
-			const ruleGetDTO: RuleGetDTO = {
-				id_cat: data.id_cat,
-				id_bowl: data.id_bowl,
-			};
-			const ruleRepo: RuleRepoInterface = new RuleRepo(connection.getConnection());
-			const getRule = new GetRule(ruleRepo);
-			const rule = await getRule.execute(ruleGetDTO);
+			const id_owner = req.user.id;
+			const getRule = new GetRulesByOwnerId(ruleRepo);
+			const rule = await getRule.execute(id_owner);
 			res.status(200).send(rule);
 		} catch (error) {
 			console.error("Error in get /rule:", error);
@@ -355,18 +286,162 @@ export default function CreateApp(connection: Connection) {
 			const ruleUpdate: RuleUpdateDTO = {
 				id: data.id,
 				window: data.window,
-				maxWindowsPerDay: data.maxWindowsPerDay,
-				id_cat: data.id_cat,
-				id_bowl: data.id_bowl,
+				// maxWindowsPerDay: data.maxWindowsPerDay,
+				name: data.name,
+				id_owner: data.id_cat,
 			};
 
-			const ruleRepo: RuleRepoInterface = new RuleRepo(connection.getConnection());
 			const updateRule = new UpdateRule(ruleRepo);
 			const ruleUpdated: any = await updateRule.execute(ruleUpdate);
 			res.status(200).send(ruleUpdated);
 		} catch (error) {
 			console.error("Error in put /rule:", error);
 			res.status(400).send(error);
+		}
+	});
+
+	// ACCESS
+
+	app.post("/access", authenticateToken, async (req: any, res: any) => {
+		try {
+			const id_owner = req.user.id;
+			const data = {
+				id_gato: req.body.id_gato,
+				id_bowl: req.body.id_bowl,
+				id_rule: req.body.id_rule,
+			};
+
+			const createAuthAccess = new CreateAuthAccess(gatoRepo, bowlRepo, ruleRepo, accessRepo);
+
+			const access = await createAuthAccess.execute(
+				id_owner,
+				data.id_gato,
+				data.id_bowl,
+				data.id_rule,
+			);
+
+			res.status(200).send(access);
+		} catch (error) {
+			console.error("Error in post /access:", error);
+			res.status(400).send(error);
+		}
+	});
+
+	app.get("/access", authenticateToken, async (req: any, res: any) => {
+		try {
+			const id_owner = req.user.id;
+
+			const getAuthAccessByIdOwner = new GetAuthAccessByIdOwner(
+				gatoRepo,
+				bowlRepo,
+				ruleRepo,
+				accessRepo,
+			);
+
+			const data = await getAuthAccessByIdOwner.execute(id_owner);
+
+			res.status(200).send(data);
+		} catch (error) {
+			console.error("Error in post /access:", error);
+			res.status(400).send(error);
+		}
+	});
+
+	app.delete("/access/:id", authenticateToken, async (req: any, res: any) => {
+		try {
+			const id = req.params.id;
+
+			const deleteAuthAccess = new DeleteAuthAccess(accessRepo);
+			await deleteAuthAccess.execute(id);
+
+			res.status(200).send("Ok");
+		} catch (error) {
+			console.error("Error in post /access:", error);
+			res.status(400).send(error);
+		}
+	});
+
+	//PHOTO RESOURCE
+
+	app.post(
+		"/photoresource",
+		upload.single("image"),
+		authenticateToken,
+		async (req: any, res: any) => {
+			try {
+				if (!req.file) throw new Error("No image uploaded");
+				const data = {
+					path: req.file.path,
+					format: req.file.mimetype,
+					id_resource: req.body.id_resource,
+					date: new Date(),
+					id_owner: req.user.id,
+				};
+
+				const createPhotoResource = new CreatePhotoResource(photoResourceRepo);
+				const result = await createPhotoResource.execute(data);
+				res.status(200).send(result);
+			} catch (error) {
+				console.error("Error in post /photoresouce:", error);
+				res.status(400).send(error);
+			}
+		},
+	);
+
+	app.get("/gato/photo/:id", authenticateToken, async (req: any, res: any) => {
+		try {
+			const gato_id = req.params.id;
+			const getPhotoResource = new GetPhotoResource(photoResourceRepo);
+			const photo: Photo = await getPhotoResource.execute(gato_id);
+			if (!photo.getPath()) throw new Error("No image uploaded");
+			const filePath = path.join("/home/luisf/tcc-cats/tcc-cats-backend/", photo.getPath());
+			const readStream = fs.createReadStream(filePath);
+			readStream.on("error", (err) => {
+				console.error("Stream error:", err);
+				res.status(404).send("File not found");
+			});
+			readStream.pipe(res);
+		} catch (error) {
+			console.error("Error in get /gato/photo/:id:", error); //treat the error better here
+			res.status(400).send("erro");
+		}
+	});
+
+	//LOG
+
+	app.get("/log/:date", authenticateToken, async (req: any, res: any) => {
+		try {
+			const date: string = req.params.date;
+			const getPhotoResource = new GetPhotoLogsByDate(photoLogRepo, new S3Storage());
+			const dateNow = new Date(Number(date));
+			const urls: string[] = await getPhotoResource.execute(dateNow, req.user.id);
+			if (!urls) throw new Error("No logs");
+			res.status(200).send(urls);
+		} catch (error) {
+			console.error("Error in get /log/:date:", error); //treat the error better here
+			res.status(400).send("erro");
+		}
+	});
+
+	//ACTIVATE TEST
+
+	app.post("/image", compare.single("image"), async (req: any, res: any) => {
+		try {
+			if (!req.file) throw new Error("No image uploaded");
+			const activate = new Activate(
+				new S3Storage(),
+				photoLogRepo,
+				photoResourceRepo,
+				new IdentificationModelRepo(),
+				accessRepo,
+				ruleRepo,
+			);
+			const fileBuffer = await activate.execute(req.file, "681fe1894a37305dcc6f0348");
+			res.set("Content-Type", "image/jpeg");
+			res.status(200).send(fileBuffer);
+		} catch (error) {
+			console.error("Error in /image:", error);
+			res.status(400).send("erro");
 		}
 	});
 
