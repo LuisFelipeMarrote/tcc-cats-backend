@@ -4,7 +4,7 @@ import RuleRepoInterface from "../../../infra/repositories_interface/RuleRepoInt
 
 export type RuleUpdateDTO = {
 	window: number;
-	// maxWindowsPerDay: number;
+	quantity: number;
 	name: string;
 	id_owner: string;
 	id: string;
@@ -20,7 +20,7 @@ export default class UpdateRule {
 	async execute(ruleUpdateDTO: RuleUpdateDTO): Promise<any> {
 		const rule: Rule = new Rule(
 			ruleUpdateDTO.window,
-			// ruleUpdateDTO.maxWindowsPerDay,
+			ruleUpdateDTO.quantity,
 			ruleUpdateDTO.name,
 			ruleUpdateDTO.id_owner,
 			ruleUpdateDTO.id,

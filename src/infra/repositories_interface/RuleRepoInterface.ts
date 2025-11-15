@@ -5,5 +5,5 @@ export default interface RuleRepoInterface {
 	findById(id: string): Promise<Rule>;
 	getAllByOwnerId(id_owner: string): Promise<Rule[] | null>;
 	update(rule: Rule): Promise<Rule>;
-	delete(id: string): Promise<void>;
+	delete(id: string, id_owner: string): Promise<void>;
 }

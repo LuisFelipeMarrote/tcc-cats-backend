@@ -3,7 +3,7 @@ import RuleRepoInterface from "../../../infra/repositories_interface/RuleRepoInt
 
 export type RuleCreateDTO = {
 	window: number;
-	// maxWindowsPerDay: number;
+	quantity: number;
 	name: string;
 	id_owner: string;
 };
@@ -13,7 +13,7 @@ export default class CreateRule {
 	async execute(ruleCreateDTO: RuleCreateDTO): Promise<string> {
 		const rule: Rule = new Rule(
 			ruleCreateDTO.window,
-			// ruleCreateDTO.maxWindowsPerDay,
+			ruleCreateDTO.quantity,
 			ruleCreateDTO.name,
 			ruleCreateDTO.id_owner,
 		);

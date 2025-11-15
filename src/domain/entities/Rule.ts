@@ -5,17 +5,11 @@ export default class Rule {
 	private id_owner: string;
 	private name: string;
 	private window: Window;
-	// private maxWindowsPerDay: number;
+	private quantity: number;
 
-	constructor(
-		timeHours: number,
-		// maxWindowsPerDay: number,
-		name: string,
-		id_owner: string,
-		id?: string,
-	) {
+	constructor(timeHours: number, quantity: number, name: string, id_owner: string, id?: string) {
 		this.window = new Window(timeHours);
-		// this.maxWindowsPerDay = maxWindowsPerDay;
+		this.quantity = quantity;
 		this.name = name;
 		this.id_owner = id_owner;
 		this.id = id;
@@ -30,18 +24,17 @@ export default class Rule {
 		this.window = new Window(timeHours);
 	}
 
-	// changeMaxWindowsPerDay(times: number) {
-	// 	if (times < 0) throw new Error("Number of times must be bigger than zero");
-	// 	this.maxWindowsPerDay = times;
-	// }
-
 	getWindow(): Window {
 		return this.window;
 	}
 
-	// getMaxWindowsPerDay(): number {
-	// 	return this.maxWindowsPerDay;
-	// }
+	setQuantity(quantity: number): void {
+		this.quantity = quantity;
+	}
+
+	getQuantity(): number {
+		return this.quantity;
+	}
 
 	getName() {
 		return this.name;

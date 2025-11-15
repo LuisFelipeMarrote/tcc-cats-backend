@@ -44,6 +44,7 @@ import Photo from "../domain/entities/Photo";
 import PhotoLogRepo from "../infra/repositories/PhotoLogRepo";
 import PhotoLogRepoInterface from "../infra/repositories_interface/PhotoLogRepoInterface";
 import GetPhotoLogsByDate from "../application/usecase/PhotoLog/GetPhotoLogsByDate";
+import DeleteRule from "../application/usecase/Rules/DeleteRule";
 
 const JWT_SECRET: string = process.env.JWT_SECRET!;
 
@@ -247,13 +248,13 @@ export default function CreateApp(connection: Connection) {
 
 	// RULES
 
-	app.post("/rule", authenticateToken, async (req: any, res: any) => {
+	app.post("/rules", authenticateToken, async (req: any, res: any) => {
 		try {
 			if (!req.body) throw new Error("No data sent");
 			const data = req.body;
 			const newRule: RuleCreateDTO = {
 				window: data.window,
-				// maxWindowsPerDay: data.maxWindowsPerDay,
+				quantity: data.quantity,
 				name: data.name,
 				id_owner: req.user.id,
 			};
@@ -271,22 +272,22 @@ export default function CreateApp(connection: Connection) {
 		try {
 			const id_owner = req.user.id;
 			const getRule = new GetRulesByOwnerId(ruleRepo);
-			const rule = await getRule.execute(id_owner);
-			res.status(200).send(rule);
+			const rules = await getRule.execute(id_owner);
+			res.status(200).send(rules);
 		} catch (error) {
 			console.error("Error in get /rule:", error);
 			res.status(400).send(error);
 		}
 	});
 
-	app.put("/rule", authenticateToken, async (req: any, res: any) => {
+	app.put("/rules", authenticateToken, async (req: any, res: any) => {
 		try {
 			if (!req.body) throw new Error("No data sent");
 			const data = req.body;
 			const ruleUpdate: RuleUpdateDTO = {
 				id: data.id,
 				window: data.window,
-				// maxWindowsPerDay: data.maxWindowsPerDay,
+				quantity: data.quantity,
 				name: data.name,
 				id_owner: data.id_cat,
 			};
@@ -295,7 +296,20 @@ export default function CreateApp(connection: Connection) {
 			const ruleUpdated: any = await updateRule.execute(ruleUpdate);
 			res.status(200).send(ruleUpdated);
 		} catch (error) {
-			console.error("Error in put /rule:", error);
+			console.error("Error in put /rules:", error);
+			res.status(400).send(error);
+		}
+	});
+
+	app.delete("/rules/:id", authenticateToken, async (req: any, res: any) => {
+		try {
+			const id = req.params.id;
+			const id_owner = req.user.id;
+			const deleteRule = new DeleteRule(ruleRepo);
+			await deleteRule.execute(id, id_owner);
+			res.status(200).send();
+		} catch (error) {
+			console.error("Error in delete /rule:", error);
 			res.status(400).send(error);
 		}
 	});

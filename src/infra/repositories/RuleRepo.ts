@@ -7,14 +7,14 @@ import RuleMapper from "../mapper/RuleMapper";
 export interface IRule {
 	name: string;
 	window: Window;
-	// maxWindowsPerDay: number;
 	id_owner: string;
+	quantity: number;
 }
 
 export const RuleSchema = new mongoose.Schema<IRule>({
 	name: { type: String, required: true },
 	window: { type: Object, required: true },
-	// maxWindowsPerDay: { type: Number, required: true },
+	quantity: { type: Number, required: true },
 	id_owner: { type: String, required: true },
 });
 
@@ -60,8 +60,8 @@ export default class RuleRepo implements RuleRepoInterface {
 		return this.ruleMapper.fromPersistence(document);
 	}
 
-	async delete(id: string): Promise<void> {
-		const document = await this.model.findByIdAndDelete({ _id: id });
+	async delete(id: string, id_owner: string): Promise<void> {
+		const document = await this.model.findByIdAndDelete({ _id: id, id_owner: id_owner });
 		if (!document) throw new Error("Couldn't delete the rule document.");
 	}
 }

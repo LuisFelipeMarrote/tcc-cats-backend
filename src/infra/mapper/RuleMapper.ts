@@ -4,13 +4,13 @@ export default class RuleMapper {
 	constructor() {}
 
 	fromPersistence(raw: any): Rule {
-		return new Rule(raw.window.value, raw.name, raw.id_owner, raw._id);
+		return new Rule(raw.window.value, raw.quantity, raw.name, raw.id_owner, raw._id);
 	}
 
 	toPersistence(rule: Rule): any {
 		return {
 			window: rule.getWindow(),
-			// maxWindowsPerDay: rule.getMaxWindowsPerDay(),
+			quantity: rule.getQuantity(),
 			name: rule.getName(),
 			id_owner: rule.getIdOwner(),
 		};
@@ -19,7 +19,7 @@ export default class RuleMapper {
 	toWeb(rule: Rule): any {
 		return {
 			window: rule.getWindow().getValue(),
-			// maxWindowsPerDay: rule.getMaxWindowsPerDay(),
+			quantity: rule.getQuantity(),
 			name: rule.getName(),
 			id_owner: rule.getIdOwner(),
 			id: rule.getId(),
