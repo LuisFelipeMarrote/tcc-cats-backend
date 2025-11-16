@@ -45,6 +45,7 @@ import PhotoLogRepo from "../infra/repositories/PhotoLogRepo";
 import PhotoLogRepoInterface from "../infra/repositories_interface/PhotoLogRepoInterface";
 import GetPhotoLogsByDate from "../application/usecase/PhotoLog/GetPhotoLogsByDate";
 import DeleteRule from "../application/usecase/Rules/DeleteRule";
+import DeleteBowl from "../application/usecase/Bowl/DeleteBowl";
 
 const JWT_SECRET: string = process.env.JWT_SECRET!;
 
@@ -169,7 +170,20 @@ export default function CreateApp(connection: Connection) {
 			const bowls: Bowl[] = await getAllBowls.execute(req.user.id);
 			res.status(200).send(bowls);
 		} catch (error) {
-			console.error("Error in post /bowl:", error);
+			console.error("Error in get /bowl:", error);
+			res.status(400).send("erro");
+		}
+	});
+
+	app.delete("/bowl/:id", authenticateToken, async (req: any, res: any) => {
+		try {
+			const deleteBowl = new DeleteBowl(bowlRepo);
+			const id_bowl = req.params.id;
+			console.log("Id_bowl: ", id_bowl);
+			await deleteBowl.execute(req.user.id, id_bowl);
+			res.status(200).send();
+		} catch (error) {
+			console.error("Error in delete /bowl:", error);
 			res.status(400).send("erro");
 		}
 	});
