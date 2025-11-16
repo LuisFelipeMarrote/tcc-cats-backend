@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import GatoRepoInterface from "../repositories_interface/GatoRepoInterface";
 import Gato from "../../domain/entities/Gato";
 import GatoMapper, { GatoMapperInterface } from "../mapper/GatoMapper";
+import AuthAccessRepo from "./AuthAccessRepo";
+import AuthAccessRepoInterface from "../repositories_interface/AuthAccessRepoInterface";
 
 export interface IGato {
 	name: string;
@@ -19,17 +21,20 @@ const GatoSchema = new mongoose.Schema<IGato>({
 export default class GatoRepo implements GatoRepoInterface {
 	model: mongoose.Model<IGato>;
 	private mapper: GatoMapperInterface;
+	private access: AuthAccessRepoInterface;
 
 	constructor(connection: mongoose.Mongoose) {
 		this.mapper = new GatoMapper();
 		this.model = connection.model("Gato", GatoSchema);
+		this.access = new AuthAccessRepo(connection);
 	}
 
-	async create(gato: Gato): Promise<string> {
+	async create(gato: Gato): Promise<Gato> {
 		const document = this.mapper.toPersistence(gato);
 		const raw = await this.model.insertOne(document);
 		if (!raw) throw new Error("Couldn't create the gato document.");
-		return raw.id;
+		gato.setId(String(raw._id));
+		return gato;
 	}
 
 	async findById(id: string): Promise<Gato> {
@@ -60,5 +65,6 @@ export default class GatoRepo implements GatoRepoInterface {
 	async delete(id: string): Promise<void> {
 		const document = await this.model.findByIdAndDelete({ _id: id });
 		if (!document) throw new Error("Couldn't delete the gato document.");
+		await this.access.deleteByIdGato(String(document._id));
 	}
 }

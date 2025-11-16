@@ -70,4 +70,22 @@ export default class AuthAccessRepo implements AuthAccessRepoInterface {
 		if (!result) throw new Error("Couldn't delete access document");
 		return;
 	}
+
+	async deleteByIdGato(id_gato: string): Promise<void> {
+		const result = await this.model.deleteMany({ id_gato: id_gato });
+		if (!result) throw new Error("Couldn't delete access document by id_gato");
+		return;
+	}
+
+	async deleteByIdBowl(id_bowl: string): Promise<void> {
+		const result = await this.model.deleteMany({ id_bowl: id_bowl });
+		if (!result) throw new Error("Couldn't delete access document by id_bowl");
+		return;
+	}
+
+	async deleteByIdRule(id_rule: string): Promise<void> {
+		const result = await this.model.deleteMany({ id_rule: id_rule });
+		if (!result) throw new Error("Couldn't delete access document by id_rule");
+		return;
+	}
 }

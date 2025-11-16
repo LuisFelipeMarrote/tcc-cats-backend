@@ -10,6 +10,7 @@ import Rule from "../../domain/entities/Rule";
 import UpdateAuthAccess from "./AuthorizationAccess/UpdateAuthAccess";
 import PhotoLogRepoInterface from "../../infra/repositories_interface/PhotoLogRepoInterface";
 import CreatePhotoLog from "./PhotoLog/CreatePhotoLog";
+import BowlRepoInterface from "../../infra/repositories_interface/BowlRepoInterface";
 
 export default class Activate {
 	private photoRepo: PhotoRepoInterface;
@@ -18,6 +19,7 @@ export default class Activate {
 	private authenticantion: AuthenticationRepoInterface;
 	private accessRepo: AuthAccessRepoInterface;
 	private ruleRepo: RuleRepoInterface;
+	private bowlRepo: BowlRepoInterface;
 
 	constructor(
 		photoRepo: PhotoRepoInterface,
@@ -26,6 +28,7 @@ export default class Activate {
 		authenticantion: AuthenticationRepoInterface,
 		accessRepo: AuthAccessRepoInterface,
 		ruleRepo: RuleRepoInterface,
+		bowlRepo: BowlRepoInterface,
 	) {
 		this.photoRepo = photoRepo;
 		this.photoLogRepo = photoLogRepo;
@@ -33,12 +36,14 @@ export default class Activate {
 		this.authenticantion = authenticantion;
 		this.accessRepo = accessRepo;
 		this.ruleRepo = ruleRepo;
+		this.bowlRepo = bowlRepo;
 	}
 
-	async execute(file: any, id_bowl: string): Promise<Buffer> {
+	async execute(file: any, id_hardware: string): Promise<Buffer> {
 		const createPhotoLog = new CreatePhotoLog(this.photoLogRepo, this.photoRepo);
+		const bowl = await this.bowlRepo.findByIdHardware(id_hardware);
 		// get cat's id by checking authorized in the bowls.
-		const multiAccess: Access[] | null = await this.accessRepo.findByIdBowl(id_bowl);
+		const multiAccess: Access[] | null = await this.accessRepo.findByIdBowl(bowl.id);
 		if (!multiAccess) throw new Error("No gatos register to this bowl");
 		const id_owner = multiAccess[0].getIdOwner();
 		// garfada para pegar os rules

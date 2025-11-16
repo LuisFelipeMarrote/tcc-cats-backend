@@ -3,6 +3,8 @@ import RuleRepoInterface from "../repositories_interface/RuleRepoInterface";
 import Window from "../../types/Window";
 import Rule from "../../domain/entities/Rule";
 import RuleMapper from "../mapper/RuleMapper";
+import AuthAccessRepo from "./AuthAccessRepo";
+import AuthAccessRepoInterface from "../repositories_interface/AuthAccessRepoInterface";
 
 export interface IRule {
 	name: string;
@@ -20,11 +22,13 @@ export const RuleSchema = new mongoose.Schema<IRule>({
 
 export default class RuleRepo implements RuleRepoInterface {
 	model: mongoose.Model<IRule>;
-	private ruleMapper;
+	private ruleMapper: RuleMapper;
+	private access: AuthAccessRepoInterface;
 
 	constructor(connection: mongoose.Mongoose) {
 		this.model = connection.model("Rule", RuleSchema);
 		this.ruleMapper = new RuleMapper();
+		this.access = new AuthAccessRepo(connection);
 	}
 
 	async findById(id: string): Promise<Rule> {
@@ -63,5 +67,6 @@ export default class RuleRepo implements RuleRepoInterface {
 	async delete(id: string, id_owner: string): Promise<void> {
 		const document = await this.model.findByIdAndDelete({ _id: id, id_owner: id_owner });
 		if (!document) throw new Error("Couldn't delete the rule document.");
+		await this.access.deleteByIdRule(String(document._id));
 	}
 }

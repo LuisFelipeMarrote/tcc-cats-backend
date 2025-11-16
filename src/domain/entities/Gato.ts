@@ -12,6 +12,10 @@ export default class Gato {
 		this.id = id;
 	}
 
+	setId(id: string): void {
+		this.id = id;
+	}
+
 	getId() {
 		return this.id;
 	}

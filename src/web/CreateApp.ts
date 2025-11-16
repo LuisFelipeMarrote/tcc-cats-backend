@@ -46,6 +46,7 @@ import PhotoLogRepoInterface from "../infra/repositories_interface/PhotoLogRepoI
 import GetPhotoLogsByDate from "../application/usecase/PhotoLog/GetPhotoLogsByDate";
 import DeleteRule from "../application/usecase/Rules/DeleteRule";
 import DeleteBowl from "../application/usecase/Bowl/DeleteBowl";
+import UpdateBowl from "../application/usecase/Bowl/UpdateBowl";
 
 const JWT_SECRET: string = process.env.JWT_SECRET!;
 
@@ -136,13 +137,14 @@ export default function CreateApp(connection: Connection) {
 				maxAge: 3600000, // 1 hour
 				secure: true,
 			});
-			// pq diabos eu to madando o owner todo?
 			res.status(200).send(owner);
 		} catch (error) {
 			console.error("Error in post /login:", error);
 			res.status(400).send("Couldn't find the owner");
 		}
 	});
+
+	// BOWL
 
 	app.post("/bowl", authenticateToken, async (req: any, res: any) => {
 		try {
@@ -153,6 +155,7 @@ export default function CreateApp(connection: Connection) {
 				data.typeOfFood,
 				data.location,
 				req.user.id,
+				data.id_hardware,
 			);
 
 			const createBowl = new CreateBowl(bowlRepo);
@@ -175,11 +178,31 @@ export default function CreateApp(connection: Connection) {
 		}
 	});
 
+	app.put("/bowl", authenticateToken, async (req: any, res: any) => {
+		try {
+			if (!req.body) throw new Error("No data sent");
+			const data = req.body;
+			if (!data.id) throw new Error("No id for bowl entity.");
+			const registerBowl: RegisterBowl = new RegisterBowl(
+				data.typeOfFood,
+				data.location,
+				req.user.id,
+				data.id_hardware,
+			);
+
+			const updateBowl = new UpdateBowl(bowlRepo);
+			await updateBowl.execute(data.id, registerBowl);
+			res.status(200).send();
+		} catch (error) {
+			console.error("Error in put /bowl:", error);
+			res.status(400).send("erro");
+		}
+	});
+
 	app.delete("/bowl/:id", authenticateToken, async (req: any, res: any) => {
 		try {
 			const deleteBowl = new DeleteBowl(bowlRepo);
 			const id_bowl = req.params.id;
-			console.log("Id_bowl: ", id_bowl);
 			await deleteBowl.execute(req.user.id, id_bowl);
 			res.status(200).send();
 		} catch (error) {
@@ -202,9 +225,8 @@ export default function CreateApp(connection: Connection) {
 			};
 
 			const createGato = new CreateGato(gatoRepo);
-			const id = await createGato.execute(newGato);
-
-			res.status(200).send(id);
+			const gato = await createGato.execute(newGato);
+			res.status(200).send(gato);
 		} catch (error) {
 			console.error("Error in post /cat:", error);
 			res.status(400).send("erro");
@@ -463,8 +485,10 @@ export default function CreateApp(connection: Connection) {
 				new IdentificationModelRepo(),
 				accessRepo,
 				ruleRepo,
+				bowlRepo,
 			);
-			const fileBuffer = await activate.execute(req.file, "681fe1894a37305dcc6f0348");
+			const id_hardware = req.id || "12345";
+			const fileBuffer = await activate.execute(req.file, id_hardware);
 			res.set("Content-Type", "image/jpeg");
 			res.status(200).send(fileBuffer);
 		} catch (error) {
