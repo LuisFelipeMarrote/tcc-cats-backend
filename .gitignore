@@ -5,3 +5,5 @@
 tsconfig.tsbuildinfo
 vc/siamese-env/*
 vc/__pycache__/*
+.env
+*.md

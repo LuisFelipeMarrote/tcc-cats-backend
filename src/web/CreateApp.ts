@@ -47,6 +47,7 @@ import GetPhotoLogsByDate from "../application/usecase/PhotoLog/GetPhotoLogsByDa
 import DeleteRule from "../application/usecase/Rules/DeleteRule";
 import DeleteBowl from "../application/usecase/Bowl/DeleteBowl";
 import UpdateBowl from "../application/usecase/Bowl/UpdateBowl";
+import { photoStorageBase, resolvePhotoPath } from "../infra/filesystem/PhotoStoragePath";
 
 const JWT_SECRET: string = process.env.JWT_SECRET!;
 
@@ -82,7 +83,7 @@ export default function CreateApp(connection: Connection) {
 	app.use(cors(corsOptions));
 
 	// persist the files in disk
-	const upload = multer({ dest: "image/" });
+	const upload = multer({ dest: resolvePhotoPath("image") });
 	// only save image in memory
 	const storage = multer.memoryStorage();
 	const compare = multer({ storage: storage });
@@ -228,7 +229,7 @@ export default function CreateApp(connection: Connection) {
 			const gato = await createGato.execute(newGato);
 			res.status(200).send(gato);
 		} catch (error) {
-			console.error("Error in post /cat:", error);
+			console.error("Error in post /gato:", error);
 			res.status(400).send("erro");
 		}
 	});
@@ -259,10 +260,10 @@ export default function CreateApp(connection: Connection) {
 			};
 
 			const updateGato = new UpdateGato(gatoRepo);
-			const newCat: any = await updateGato.execute(gato);
-			res.status(200).send(newCat);
+			const newGato: any = await updateGato.execute(gato);
+			res.status(200).send(newGato);
 		} catch (error) {
-			console.error("Error in put /cat:", error);
+			console.error("Error in put /gato:", error);
 			res.status(400).send("erro");
 		}
 	});
@@ -277,7 +278,7 @@ export default function CreateApp(connection: Connection) {
 
 			res.status(200).send();
 		} catch (error) {
-			console.error("Error in delete /cat:", error);
+			console.error("Error in delete /gato:", error);
 			res.status(400).send("erro");
 		}
 	});
@@ -421,7 +422,7 @@ export default function CreateApp(connection: Connection) {
 			try {
 				if (!req.file) throw new Error("No image uploaded");
 				const data = {
-					path: req.file.path,
+					path: path.relative(photoStorageBase(), req.file.path),
 					format: req.file.mimetype,
 					id_resource: req.body.id_resource,
 					date: new Date(),
@@ -444,7 +445,7 @@ export default function CreateApp(connection: Connection) {
 			const getPhotoResource = new GetPhotoResource(photoResourceRepo);
 			const photo: Photo = await getPhotoResource.execute(gato_id);
 			if (!photo.getPath()) throw new Error("No image uploaded");
-			const filePath = path.join("/home/luisf/tcc-cats/tcc-cats-backend/", photo.getPath());
+			const filePath = resolvePhotoPath(photo.getPath());
 			const readStream = fs.createReadStream(filePath);
 			readStream.on("error", (err) => {
 				console.error("Stream error:", err);
